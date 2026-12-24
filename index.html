@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Relais Withings</title>
+<style>
+  body { font: 1rem/1.5 system-ui; max-width: 30rem; margin: 0 auto; padding: 24px; color-scheme: light dark; }
+  input, button { font: inherit; width: 100%; box-sizing: border-box; padding: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Relais Withings</h1>
+<p>Cette page renvoie la réponse de Withings vers votre serveur personnel. L'adresse du serveur reste dans ce navigateur.</p>
+<form id="form">
+  <label for="server">Adresse du serveur</label>
+  <input id="server" type="url" required placeholder="https://…" autocomplete="off" autocapitalize="off">
+  <button>Enregistrer</button>
+</form>
+<p id="status" role="status"></p>
+<script>
+  const KEY = 'server';
+  const input = document.getElementById('server');
+  const status = document.getElementById('status');
+  const answer = new URLSearchParams(location.search);
+
+  /** The origin of a typed https address, else null. */
+  function originOf(text) {
+    try {
+      const url = new URL(text.trim());
+      return url.protocol === 'https:' ? url.origin : null;
+    } catch {
+      return null;
+    }
+  }
+  /** Withings sent the browser here: pass its answer on, unchanged. */
+  function forward() {
+    const server = originOf(localStorage.getItem(KEY) ?? '');
+    if (!server || !answer.has('state')) return;
+    location.replace(`${server}/api/withings/callback${location.search}`);
+  }
+
+  input.value = localStorage.getItem(KEY) ?? '';
+  document.getElementById('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const server = originOf(input.value);
+    if (!server) {
+      status.textContent = "L'adresse doit commencer par https://";
+      return;
+    }
+    localStorage.setItem(KEY, server);
+    input.value = server;
+    status.textContent = 'Adresse enregistrée dans ce navigateur.';
+    forward();
+  });
+  forward();
+</script>
+</body>
+</html>
